@@ -1,10 +1,7 @@
 use std::{future::Future, pin::Pin, time::Duration};
 
 use duroxide::{Either2, OrchestrationContext};
-use rig::{
-    agent::PromptResponse,
-    message::{ToolResultContent, UserContent},
-};
+use rig::{agent::PromptResponse, message::ToolResultContent};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -16,14 +13,14 @@ use crate::{
     identity::{AttemptMetadata, LogicalCallKey},
     names::RuntimeNames,
     outcome::{CallPosition, RetainedOutcomes, ToolOutcome},
-    persistent::{PendingToolCall, Run as AgentRun},
+    persistent::{PendingToolCall, Run as AgentRun, ToolSettlement},
     streaming::apply as apply_streamed_turn,
     tools::ToolRoute,
     types::{AgentInput, ResumedRun},
 };
 
 type ToolFuture<'a> =
-    Pin<Box<dyn Future<Output = Result<(UserContent, ToolOutcome), String>> + Send + 'a>>;
+    Pin<Box<dyn Future<Output = Result<(ToolSettlement, ToolOutcome), String>> + Send + 'a>>;
 
 pub(crate) const STEERING_QUEUE_NAME: &str = "RigAgentSteeringV1";
 
@@ -351,7 +348,7 @@ impl Engine<'_> {
         &self,
         resolved: ResolvedCall,
         position: CallPosition,
-    ) -> Result<(UserContent, ToolOutcome), String> {
+    ) -> Result<(ToolSettlement, ToolOutcome), String> {
         let ctx = self.ctx;
         let config = self.config;
         let ResolvedCall { pending, denied } = resolved;
@@ -361,7 +358,7 @@ impl Engine<'_> {
             } else {
                 ToolOutcome::preresolved(position, &pending.tool_call)
             };
-            return Ok((result, outcome));
+            return Ok(((pending.dispatch_id, result), outcome));
         }
 
         let call = pending.tool_call;
@@ -526,7 +523,10 @@ impl Engine<'_> {
             }
         };
 
-        Ok((driver::tool_result(&call, content), outcome))
+        Ok((
+            (pending.dispatch_id, driver::tool_result(&call, content)),
+            outcome,
+        ))
     }
 
     fn logical_key(&self, position: CallPosition) -> LogicalCallKey {

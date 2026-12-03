@@ -74,7 +74,7 @@ use rig::{
     DynModel,
     agent::PromptResponse,
     completion::{CompletionRequest, Message, ToolDefinition},
-    message::{ToolChoice, UserContent},
+    message::ToolChoice,
     operation::Completion,
     tool::{Tool, ToolSet},
 };
@@ -103,7 +103,7 @@ use crate::{
     guard::InvocationGuardStore,
     identity::{AttemptMetadata, LogicalCallKey},
     outcome::{CallPosition, DurableResponse, ToolOutcome},
-    persistent::Run,
+    persistent::{Run, ToolSettlement},
     policy::ToolPolicy,
     submission::{
         Admission, DEFAULT_LEDGER_MAX_BYTES, SessionAvailability, Submission, SubmissionError,
@@ -1737,7 +1737,7 @@ async fn execute_tool<W>(
     resolved: ResolvedCall,
     config: &TemporalAgentConfig,
     position: CallPosition,
-) -> Result<(UserContent, ToolOutcome), temporalio_sdk::WorkflowTermination> {
+) -> Result<(ToolSettlement, ToolOutcome), temporalio_sdk::WorkflowTermination> {
     let ResolvedCall { pending, denied } = resolved;
     if let Some(result) = pending.preresolved_result {
         let outcome = if denied {
@@ -1745,7 +1745,7 @@ async fn execute_tool<W>(
         } else {
             ToolOutcome::preresolved(position, &pending.tool_call)
         };
-        return Ok((result, outcome));
+        return Ok(((pending.dispatch_id, result), outcome));
     }
     let call = pending.tool_call;
     let name = call.function.name.to_string();
@@ -1763,7 +1763,13 @@ async fn execute_tool<W>(
         };
         let output = routed_output("codemode", result);
         let outcome = ToolOutcome::from_activity(position, &call, &output);
-        return Ok((driver::tool_result(&call, output.content), outcome));
+        return Ok((
+            (
+                pending.dispatch_id,
+                driver::tool_result(&call, output.content),
+            ),
+            outcome,
+        ));
     }
     let output = route_tool(
         ctx,
@@ -1775,7 +1781,13 @@ async fn execute_tool<W>(
     )
     .await?;
     let outcome = ToolOutcome::from_activity(position, &call, &output);
-    Ok((driver::tool_result(&call, output.content), outcome))
+    Ok((
+        (
+            pending.dispatch_id,
+            driver::tool_result(&call, output.content),
+        ),
+        outcome,
+    ))
 }
 
 async fn route_tool<W>(

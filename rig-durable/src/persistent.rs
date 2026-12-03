@@ -11,7 +11,7 @@
 //! replay window while the backend retains its audit transcript and receipts.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     future::Future,
     sync::{
         Arc, Mutex,
@@ -75,6 +75,9 @@ pub struct PendingToolCall {
     pub dispatch_id: EffectId,
     pub preresolved_result: Option<UserContent>,
 }
+
+/// A result paired with the dispatch ID issued by this run, not a provider call ID.
+pub type ToolSettlement = (EffectId, UserContent);
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct Pending {
@@ -393,18 +396,31 @@ impl Run {
         self.refresh()
     }
 
-    /// Record results in the pending plan's call order, then refresh the plan.
+    /// Record every pending tool result by dispatch ID, in any order, then refresh the plan.
+    /// An invalid batch records no settlements.
     /// For independent sparse settlements, use [`Self::settle`] instead.
-    pub fn tool_results(&mut self, results: Vec<UserContent>) -> Result<(), String> {
-        if results.len() != self.pending.len() {
+    pub fn tool_results(&mut self, results: Vec<ToolSettlement>) -> Result<(), String> {
+        if results.is_empty() || results.len() != self.pending.len() {
             return Err("tool settlement count mismatch".into());
         }
-        let ids: Vec<_> = self.pending.iter().map(|pending| pending.id).collect();
-        for (id, content) in ids.into_iter().zip(results) {
+        let mut open: BTreeSet<_> = self
+            .pending
+            .iter()
+            .filter(|pending| matches!(pending.kind, EffectKind::ToolCall { .. }))
+            .map(|pending| pending.id)
+            .collect();
+        let mut answers = Vec::with_capacity(results.len());
+        for (id, content) in results {
+            if !open.remove(&id) {
+                return Err(format!("unknown or duplicate tool dispatch {id}"));
+            }
             let UserContent::ToolResult(result) = content else {
                 return Err("expected a tool result".into());
             };
             let output = ToolOutput::content(result.content).map_err(|error| error.to_string())?;
+            answers.push((id, output));
+        }
+        for (id, output) in answers {
             self.settle(
                 id,
                 Ok(Answered::ToolResult {

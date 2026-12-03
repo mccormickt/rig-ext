@@ -474,7 +474,8 @@ example.
 
 ## Architecture
 
-The shared `persistent::{Run, CompletionOptions, Effect, PendingToolCall}`
+The shared
+`persistent::{Run, CompletionOptions, Effect, PendingToolCall, ToolSettlement}`
 contract separates pure Rig planning from backend execution. `plan` builds
 custom `Serve` handlers, resumes the initial seed through `AgentRunner`, and
 polls with a local waker until every runnable dispatch has either replayed or
@@ -483,14 +484,17 @@ answers can remain pending while later saved answers replay by dispatch ID.
 Configuration stamps, request comparison, duplicate-ID checks, and unconsumed
 record checks fail closed before new work.
 
-`settle` appends one effect record through `EffectLogRecorder`. Model and batch
-helpers also refresh the pure plan. Backends must commit their admissions and
-settlements before executing newly planned work. Recorder callbacks hold no
-storage handle: SQL errors return through the existing transaction API, and
-native activity results remain controlled by workflow history. Rig's internal
-hooks run only deterministic tracing and tool-annotation propagation. Arbitrary
-application hooks, in-prompt memory I/O, and conversion of an already-built
-Rig agent are not supported.
+`settle` appends one effect record through `EffectLogRecorder`. `model_response`
+and `tool_results` also refresh the pure plan. `tool_results` accepts
+`ToolSettlement` pairs (`EffectId` and `UserContent`), validates that the batch
+matches every pending tool dispatch without duplicates or unknown IDs before
+recording any settlement, and settles each result by dispatch ID in any order.
+Backends must commit their admissions and settlements before executing newly
+planned work. Recorder callbacks hold no storage handle: SQL errors return
+through the existing transaction API, and native activity results remain
+controlled by workflow history. Rig's internal hooks run only deterministic
+tracing and tool-annotation propagation. Arbitrary application hooks, in-prompt
+memory I/O, and conversion of an already-built Rig agent are not supported.
 
 Duroxide retains `ctx.join`; the Durable Object engine retains SQL intents,
 independent sibling settlements, alarms, and child receipt/poll protocols.

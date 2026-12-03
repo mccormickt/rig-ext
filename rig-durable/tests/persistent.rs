@@ -2,8 +2,8 @@
 
 use rig::{
     completion::Message,
-    effect::Answered,
-    message::{AssistantContent, ToolCall, ToolFunction, ToolName},
+    effect::{Answered, EffectId},
+    message::{AssistantContent, ToolCall, ToolFunction, ToolName, ToolResultContent, UserContent},
     test_utils::{MockAddTool, MockCompletionModel, MockTurn},
     tool::{ToolOutput, ToolResult, ToolSet},
 };
@@ -68,7 +68,7 @@ async fn sparse_parallel_settlements_survive_reopen_and_drain_all_runner_wakes()
         panic!("tools expected")
     };
     assert_eq!(calls.len(), 70);
-    for call in calls.iter().skip(1).rev() {
+    for call in calls.iter().skip(2).rev() {
         run.settle(
             call.dispatch_id,
             Ok(Answered::ToolResult {
@@ -86,24 +86,44 @@ async fn sparse_parallel_settlements_survive_reopen_and_drain_all_runner_wakes()
     assert!(diverged.plan(options()).is_err());
     let mut run = reopen(&run);
     let Effect::Tools { calls: remaining } = run.plan(options()).unwrap() else {
-        panic!("unsettled first call expected")
+        panic!("unsettled first two calls expected")
     };
-    assert_eq!(remaining.len(), 1);
-    assert_eq!(remaining[0].dispatch_id, calls[0].dispatch_id);
-    assert_eq!(remaining[0].call_index, 0);
-    run.settle(
-        remaining[0].dispatch_id,
-        Ok(Answered::ToolResult {
-            result: ToolResult::success(ToolOutput::json(serde_json::json!(3))),
-        }),
-    )
-    .unwrap();
+    assert_eq!(remaining.len(), 2);
+    let answer = |index: usize, text: &str| {
+        let call = &remaining[index];
+        assert_eq!(call.dispatch_id, calls[index].dispatch_id);
+        assert_eq!(call.call_index, index);
+        (
+            call.dispatch_id,
+            UserContent::ToolResult(call.tool_call.result(vec![ToolResultContent::text(text)])),
+        )
+    };
+    let first = answer(0, "first answer");
+    let second = answer(1, "second answer");
+    let before = serde_json::to_value(&run).unwrap();
+    for invalid in [second.0, EffectId::from_raw(u64::MAX)] {
+        assert!(
+            run.tool_results(vec![second.clone(), (invalid, first.1.clone())])
+                .is_err()
+        );
+        assert_eq!(serde_json::to_value(&run).unwrap(), before);
+    }
+    run.tool_results(vec![second, first]).unwrap();
     let mut run = reopen(&run);
     let Effect::Model { request, turn } = run.plan(options()).unwrap() else {
         panic!("second model expected")
     };
     assert_eq!(turn, 2);
     rig::conversation::pairing::validate(&request.chat_history).unwrap();
+    let Message::User { content } = request.chat_history.last().unwrap().as_ref() else {
+        panic!("expected tool results")
+    };
+    for (item, expected) in content[..2].iter().zip(["first answer", "second answer"]) {
+        let UserContent::ToolResult(result) = item else {
+            panic!("expected tool result")
+        };
+        assert_eq!(result.content, [ToolResultContent::text(expected)]);
+    }
     let encoded = serde_json::to_string(&request.chat_history).unwrap();
     assert!(encoded.contains("earlier"));
     assert!(encoded.contains("72"));

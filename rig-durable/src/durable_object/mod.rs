@@ -582,7 +582,7 @@ impl<D: SqlDatabase, W: Wake> Engine<D, W> {
             };
             let tool = &call.pending.tool_call;
             if let Some(content) = call.pending.preresolved_result {
-                contents.push(content);
+                contents.push((call.pending.dispatch_id, content));
                 run.outcomes.push(ToolOutcome::denied(position, tool));
             } else {
                 let output = call.output.unwrap_or_else(|| {
@@ -591,7 +591,10 @@ impl<D: SqlDatabase, W: Wake> Engine<D, W> {
                         Some(InterruptionReason::ToolUnavailable),
                     )
                 });
-                contents.push(driver::tool_result(tool, output.content.clone()));
+                contents.push((
+                    call.pending.dispatch_id,
+                    driver::tool_result(tool, output.content.clone()),
+                ));
                 run.outcomes
                     .push(ToolOutcome::from_activity(position, tool, &output));
             }
@@ -1574,7 +1577,7 @@ impl<D: SqlDatabase, W: Wake> Engine<D, W> {
                 };
                 let tool = &call.pending.tool_call;
                 if let Some(content) = call.pending.preresolved_result {
-                    contents.push(content);
+                    contents.push((call.pending.dispatch_id, content));
                     run.outcomes.push(
                         if matches!(call.decision, Some(ApprovalDecision::Deny { .. })) {
                             ToolOutcome::denied(position, tool)
@@ -1588,7 +1591,10 @@ impl<D: SqlDatabase, W: Wake> Engine<D, W> {
                         .ok_or_else(|| Error::Invalid("tool result is missing".into()))?;
                     run.outcomes
                         .push(ToolOutcome::from_activity(position, tool, &output));
-                    contents.push(driver::tool_result(tool, output.content));
+                    contents.push((
+                        call.pending.dispatch_id,
+                        driver::tool_result(tool, output.content),
+                    ));
                 }
             }
             run.agent
