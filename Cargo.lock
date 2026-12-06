@@ -1023,7 +1023,7 @@ dependencies = [
 
 [[package]]
 name = "celld-agent-example"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rig",
  "rig-celld",
@@ -1034,7 +1034,7 @@ dependencies = [
 
 [[package]]
 name = "celld-conformance"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "futures",
  "rig-celld",
@@ -2460,7 +2460,7 @@ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
 name = "durable-object-example"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "futures",
  "rig",
@@ -4908,7 +4908,7 @@ dependencies = [
 
 [[package]]
 name = "mcp-worker-conformance"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "futures-util",
  "rig-celld",
@@ -6792,7 +6792,7 @@ dependencies = [
 
 [[package]]
 name = "rig-a2a"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "a2a-client-lf",
  "a2a-lf",
@@ -6854,7 +6854,7 @@ dependencies = [
 
 [[package]]
 name = "rig-celld"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "futures-util",
@@ -6875,7 +6875,7 @@ dependencies = [
 
 [[package]]
 name = "rig-codemode"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "futures-util",
  "rig",
@@ -6898,7 +6898,7 @@ dependencies = [
 
 [[package]]
 name = "rig-codemode-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jsonschema",
  "rig",
@@ -6962,7 +6962,7 @@ dependencies = [
 
 [[package]]
 name = "rig-durable"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "duroxide",
  "futures",
@@ -7135,7 +7135,7 @@ dependencies = [
 
 [[package]]
 name = "rig-typesafeai-tools"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jsonschema",
  "rig-codemode",
@@ -7164,7 +7164,7 @@ dependencies = [
 
 [[package]]
 name = "rig-worker-tests"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "reqwest 0.13.4",
  "serde_json",
