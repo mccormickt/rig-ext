@@ -218,8 +218,8 @@ hook to a WASM trap. It rejects every remaining import. Core binding JavaScript
 is not embedded. Upstream worker-build bundles the generated Worker bindings,
 leaving `./index_bg.wasm` external. The Loader supplies that
 file as a compiled WASM module, not a fetchable URL. npm supplies only development
-tools: esbuild 0.28.2 and Miniflare 4.20260730.0, with sharp 0.35.5 and undici
-7.30.1 overrides. `NOTICES.txt` contains Rust dependency and engine licenses;
+tools: esbuild 0.28.2 and Miniflare 4.20260730.0, with sharp 0.35.5, undici
+7.30.1, and ws 8.23.1 overrides. `NOTICES.txt` contains Rust dependency and engine licenses;
 review notices when dependency pins change.
 
 Rebuild twice with the same toolchain and compare hashes to check reproducibility.
