@@ -2,13 +2,14 @@
 name = "rig-codemode-core"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Shared code-mode contracts, bindings, and replay interpreter"
 
 [dependencies]
 jsonschema = { version = "0.58", default-features = false }
 rig-core.workspace = true
-rig-rmcp = { version = "0.45.0", default-features = false, optional = true }
+rig-rmcp = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

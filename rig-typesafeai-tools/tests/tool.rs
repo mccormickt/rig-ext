@@ -197,6 +197,46 @@ async fn host_question_budgets_are_not_baked_into_the_adapter() {
     );
 }
 
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), tokio::test)]
+async fn stored_config_with_token_and_provider_preferences_forwards_host_routing() {
+    let http = RecordingHttpClient::new(
+        json!({
+            "model": "jev-fixture",
+            "answers": {"ready": {"type": "noul", "noul": 0.88}}
+        })
+        .to_string(),
+    );
+    let stored = serde_json::to_string(
+        &JevConfig::new("original-secret")
+            .model("host-selected-model")
+            .with_endpoint("https://host.example/v1/systemone")
+            .provider(serde_json::from_value(json!({"zdr": true})).unwrap()),
+    )
+    .unwrap();
+    assert!(!stored.contains("original-secret"));
+    let rehydrated = serde_json::from_str::<JevConfig>(&stored)
+        .unwrap()
+        .with_token("rehydrated-host-token");
+    let tool = evaluation_tool(rehydrated.connect(http.clone()).evaluation());
+    let output = tool
+        .run(json!({
+            "state": "deploy",
+            "questions": {"ready": {"type": "noul", "instructions": "Ready?"}}
+        }))
+        .await
+        .unwrap();
+    assert_eq!(output.as_json().unwrap()["answers"]["ready"]["noul"], 0.88);
+    let requests = http.requests();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(
+        requests[0].headers["authorization"],
+        "Bearer rehydrated-host-token"
+    );
+    let body: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    assert_eq!(body["provider"]["zdr"], json!(true));
+}
+
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 #[wasm_bindgen_test::wasm_bindgen_test]
 async fn local_model_keeps_rc_state_across_an_await() {

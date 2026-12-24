@@ -18,14 +18,17 @@ members = [
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+rust-version = "1.100"
 
 [workspace.dependencies]
 duroxide = "0.1.30"
-rig = "0.45.0"
-rig-agent = { version = "0.45.0", default-features = false }
-rig-core = { version = "0.45.0", default-features = false }
-rig-memory = "0.45.0"
-rig-cassette = { version = "0.45.0", default-features = false, features = ["agent"] }
+rig = { version = "0.47.2", default-features = false, features = ["reqwest", "agent", "derive", "rustls"] }
+rig-agent = { version = "0.47.2", default-features = false }
+rig-core = { version = "0.47.2", default-features = false }
+rig-memory = "0.47.2"
+rig-cassette = { version = "0.47.2", default-features = false, features = ["agent"] }
+rig-rmcp = { version = "0.47.2", default-features = false }
+rig-typesafeai = { version = "0.47.2", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 temporalio-client = "1.1.0"

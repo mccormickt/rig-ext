@@ -495,7 +495,6 @@ async fn run(store: Arc<Store>, fault: &str, preamble: &str) -> Result<()> {
         agent.stamp(recorder.inner.log()).header;
     let result = agent
         .resume(checkpoint.state)
-        .without_memory()
         .tool_concurrency(1)
         .await;
     host.check()?;

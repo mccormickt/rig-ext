@@ -1747,7 +1747,7 @@ async fn completion_refuses_background_work_but_direct_requests_preserve_it() {
 #[tokio::test]
 async fn multimodal_input_and_direct_events_keep_bytes_mime_types_and_order() {
     use rig_core::message::{
-        Audio, AudioMediaType, Document as MediaDocument, DocumentMediaType,
+        Audio, AudioMediaType, DocumentContent as MediaDocument, DocumentMediaType,
         DocumentSourceKind as Source, Image, ImageMediaType, Video, VideoMediaType,
     };
     let prompt = RigMessage::User {

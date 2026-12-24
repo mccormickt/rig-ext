@@ -2,6 +2,7 @@
 name = "rig-a2a"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 description = "Agent-to-Agent (A2A) protocol client integration for the Rig agent framework."
 readme = "README.md"
 repository = "https://github.com/mccormickt/rig-ext"

@@ -3679,8 +3679,8 @@ Apache License
 
    END OF TERMS AND CONDITIONS
 
-rig-core 0.45.0 (MIT): LICENSE
-rig-http 0.45.0 (MIT): LICENSE
+rig-core 0.47.2 (MIT): LICENSE
+rig-http 0.47.2 (MIT): LICENSE
 ========================================================================
 Copyright (c) 2024, Playgrounds Analytics Inc.
 

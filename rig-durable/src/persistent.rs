@@ -252,7 +252,6 @@ impl Run {
         let mut future = Box::pin(
             agent
                 .resume(self.seed.clone())
-                .without_memory()
                 .tool_concurrency(usize::MAX)
                 .run(),
         );

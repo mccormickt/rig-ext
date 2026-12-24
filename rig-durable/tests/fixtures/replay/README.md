@@ -1,7 +1,7 @@
 # Current replay recordings
 
 These histories were exported from real local Duroxide and Temporal runtimes
-with Rig 0.45.0 and the persistent runner. Models and tools use deterministic
+with Rig 0.47.2 (Duroxide) and Rig 0.45.0 (Temporal) and the persistent runner. Models and tools use deterministic
 test fixtures. These recordings test current restart and replay behavior, not
 compatibility with previous crate versions.
 

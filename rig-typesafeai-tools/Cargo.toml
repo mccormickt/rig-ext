@@ -3,7 +3,7 @@ name = "rig-typesafeai-tools"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-rust-version = "1.95"
+rust-version.workspace = true
 description = "Expose host-configured TypeSafe Jev evaluations as Rig tools"
 readme = "README.md"
 repository = "https://github.com/mccormickt/rig-ext"
@@ -11,7 +11,7 @@ repository = "https://github.com/mccormickt/rig-ext"
 [dependencies]
 jsonschema = { version = "0.58", default-features = false }
 rig-core.workspace = true
-rig-typesafeai = { version = "0.45.0", default-features = false }
+rig-typesafeai.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]

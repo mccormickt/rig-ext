@@ -119,7 +119,7 @@ async fn fixture() -> Fixture {
             .expect("server start");
         let _ = running.waiting().await;
     });
-    let client = ClientConfig::default()
+    let client = rig_rmcp::client_config("rig-codemode-test", "0.1.0")
         .serve((client_from_server, client_to_server))
         .await
         .expect("client connect");

@@ -147,3 +147,83 @@ async fn sparse_parallel_settlements_survive_reopen_and_drain_all_runner_wakes()
             .contains("configuration changed")
     );
 }
+
+#[tokio::test]
+async fn truncated_turn_dispatches_stay_aligned_with_rig_blocking_runner() {
+    let first_call = ToolCall::from_wire(
+        "first-call",
+        ToolFunction::new(
+            ToolName::new("add").unwrap(),
+            serde_json::json!({"x": 1, "y": 2}),
+        ),
+    );
+    let second_call = ToolCall::from_wire(
+        "second-call",
+        ToolFunction::new(
+            ToolName::new("add").unwrap(),
+            serde_json::json!({"x": 20, "y": 22}),
+        ),
+    );
+    let model = MockCompletionModel::from_turns([
+        MockTurn::from_contents(vec![
+            AssistantContent::text("calling tools"),
+            AssistantContent::ToolCall(first_call.clone()),
+            AssistantContent::ToolCall(second_call.clone()),
+        ])
+        .with_finish_reason(rig::completion::FinishReason::Length),
+        MockTurn::text("recovered"),
+    ]);
+    let mut run = Run::new("add");
+    let Effect::Model { request, .. } = run.plan(options()).unwrap() else {
+        panic!("model expected")
+    };
+    let response = completion::complete(&model.clone().into(), request)
+        .await
+        .unwrap()
+        .response
+        .with_unfinished_calls([first_call.id.clone()]);
+    run.model_response(response).unwrap();
+    let Effect::Tools { calls } = run.plan(options()).unwrap() else {
+        panic!("tools expected")
+    };
+    assert_eq!(calls.len(), 2);
+    assert_eq!(calls[0].call_index, 0);
+    assert_eq!(calls[0].tool_call.id, first_call.id);
+    assert_eq!(calls[1].call_index, 1);
+    assert_eq!(calls[1].tool_call.id, second_call.id);
+    run.tool_results(vec![
+        (
+            calls[0].dispatch_id,
+            UserContent::ToolResult(
+                calls[0]
+                    .tool_call
+                    .result(vec![ToolResultContent::text("3")]),
+            ),
+        ),
+        (
+            calls[1].dispatch_id,
+            UserContent::ToolResult(
+                calls[1]
+                    .tool_call
+                    .result(vec![ToolResultContent::text("42")]),
+            ),
+        ),
+    ])
+    .unwrap();
+    let Effect::Model { request, turn } = reopen(&run).plan(options()).unwrap() else {
+        panic!("second model expected")
+    };
+    assert_eq!(turn, 2);
+    rig::conversation::pairing::validate(&request.chat_history).unwrap();
+    run.model_response(
+        completion::complete(&model.clone().into(), request)
+            .await
+            .unwrap()
+            .response,
+    )
+    .unwrap();
+    let Effect::Done(response) = reopen(&run).plan(options()).unwrap() else {
+        panic!("done expected")
+    };
+    assert_eq!(response.output(), "recovered");
+}

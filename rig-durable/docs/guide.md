@@ -403,7 +403,7 @@ The compactor's artifact must implement `Serialize` and `DeserializeOwned`,
 because the workflow retains it between rounds. `ModelCompactor` is the
 crate-owned compactor: one model call summarizes the evicted window and its
 `ModelSummary` artifact records the text and usage. It uses Rig's
-`Summarizer::summary_text` to extract text from the response, while the backend
+`rig_memory::summary_text` to extract text from the response, while the backend
 retains the artifact and cutoff in its durable checkpoint.
 
 ```rust,ignore

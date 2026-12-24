@@ -486,14 +486,7 @@ impl Compactor for ModelCompactor {
                 .call(completion)
                 .await
                 .map_err(|error| error.to_string())?;
-            if let Some(error) = rig::message::turn_failure(
-                &response.choice,
-                Some(&response.stop()),
-                response.finish_reason().as_ref(),
-            ) {
-                return Err(error);
-            }
-            let text = rig_memory::Summarizer::summary_text(&response)
+            let text = rig_memory::summary_text(&response, "Summarization")
                 .map_err(|error| error.to_string())?;
             Ok(ModelSummary {
                 text,

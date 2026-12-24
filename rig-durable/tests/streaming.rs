@@ -97,7 +97,7 @@ async fn streamed_response_id_is_preserved() {
     .0
     .unwrap();
     assert_eq!(
-        response.completion_calls[0].response_id.as_deref(),
+        response.completion_calls[0].identity.response_id.as_deref(),
         Some("terminal-message")
     );
     let messages = serde_json::to_string(&response.messages).unwrap();

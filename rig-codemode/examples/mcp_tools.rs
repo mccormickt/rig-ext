@@ -95,7 +95,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let _ = running.waiting().await;
         }
     });
-    let client = ClientConfig::default()
+    let client = rig_rmcp::client_config("rig-codemode-example", "0.1.0")
         .serve((client_from_server, client_to_server))
         .await?;
 
