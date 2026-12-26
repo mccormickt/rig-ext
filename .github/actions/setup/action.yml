@@ -12,7 +12,7 @@ runs:
       run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet
     - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       with:
-        toolchain: stable
+        toolchain: "1.100"
         components: clippy, rustfmt
         targets: wasm32-unknown-unknown
     - name: Install native prerequisites

@@ -18,7 +18,7 @@ members = [
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-rust-version = "1.100"
+rust-version = "1.97.1"
 
 [workspace.dependencies]
 duroxide = "0.1.30"
